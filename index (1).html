@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A cute four-page decision health calculator. Name a decision, weigh three criteria, rate each one, and get a health score before you take it or leave it.">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Decision health calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one centered column. A four-step progress rail on top, then four full-width pages side by side in a snap scroller.
+     Look: beige paper with a faint grain, soft gouache-style characters in sky blue, crayon pink and butter yellow. */
+  color-scheme: light;
+  --bg: #E9DFCB;
+  --surface: #F8F2E4;
+  --ink: #231F18;
+  --ink-2: #5E5646;
+  --line: #CDBFA3;
+  --seg-off: #D9CDB4;
+  --accent: #2272C3;
+  --accent-deep: #174F8C;
+  --accent-soft: #A9CDF0;
+  --accent-ink: #FFFFFF;
+  --focus: #2272C3;
+  --sky: #BDD7F0;
+  --sky-2: #DCEAF7;
+  --pink: #EDB5CF;
+  --pink-2: #F7DCE6;
+  --butter: #F4DE8E;
+  --butter-2: #F8EBB5;
+  --heart: #D8352A;
+  --t1: #13875A;
+  --t2: #458A14;
+  --t3: #9C6700;
+  --t4: #CC5218;
+  --t5: #C42B3B;
+  --f-display: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --f-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --f-mono: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--ink);
+  font: 16px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+.app { max-width: 760px; margin: 0 auto; display: grid; gap: 20px; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* header + progress rail */
+.top { display: grid; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 19px var(--f-display); letter-spacing: -0.01em; }
+.brand svg { width: 30px; height: 30px; color: var(--heart); flex: none; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+button.step {
+  appearance: none; background: none; border: 0; border-top: 5px solid var(--seg-off); border-radius: 3px;
+  padding: 8px 0 0; text-align: left; cursor: pointer; color: var(--ink-2); font: inherit; min-width: 0;
+  display: grid; transition: border-color .2s;
+}
+.step .n { font: 500 12px var(--f-mono); }
+.step .l { font: 700 14px var(--f-display); }
+button.step.done { border-top-color: var(--accent-soft); }
+button.step[aria-current="step"] { border-top-color: var(--accent); color: var(--ink); }
+button.step:disabled { cursor: not-allowed; opacity: .55; }
+button.step:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* sideways track of four pages */
+.track {
+  display: flex; overflow-x: auto; overflow-y: hidden; margin-inline: -6px;
+  scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+  transition: height .25s ease;
+}
+.track::-webkit-scrollbar { display: none; }
+.page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; padding: 6px; align-self: flex-start; display: grid; gap: 16px; align-content: start; }
+.card {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 22px; box-shadow: 0 5px 0 var(--line);
+  padding: clamp(18px, 4vw, 32px); display: grid; gap: 18px; min-width: 0;
+}
+
+.eyebrow {
+  justify-self: start; font: 700 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink);
+  background: var(--butter); padding: 5px 12px; border-radius: 99px; transform: rotate(-2deg);
+}
+.page:nth-child(2) .eyebrow { background: var(--pink); transform: rotate(1.5deg); }
+.page:nth-child(3) .eyebrow { background: var(--sky); transform: rotate(-1.5deg); }
+h1, h2 { font: 800 clamp(28px, 6vw, 40px)/1.05 var(--f-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h3 { margin: 0; }
+.panel-h:focus { outline: none; }
+.lede { color: var(--ink-2); margin: 0; max-width: 60ch; }
+.echo { color: var(--ink); font-weight: 700; }
+
+/* illustrations */
+.hero-art { background: #9CC3E8; border-radius: 16px; padding: 10px 10px 4px; }
+.hero-art svg { display: block; width: 100%; height: auto; max-width: 560px; margin: 0 auto; }
+.peek { display: flex; align-items: flex-end; gap: 16px; background: var(--pink); border-radius: 16px; padding: 14px 18px 0; overflow: hidden; }
+.peek-svg { width: min(46%, 200px); height: auto; flex: none; display: block; }
+.peek-say { margin: 0 0 18px; font: 700 clamp(15px, 4vw, 19px)/1.25 var(--f-display); }
+.peek-say b { display: block; font-size: 1.45em; font-weight: 800; letter-spacing: -0.01em; }
+
+/* inputs */
+.text {
+  width: 100%; font: 500 18px var(--f-body); color: var(--ink); background: var(--bg);
+  border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0;
+}
+.text.big-in { font: 700 22px var(--f-display); padding: 14px 16px; }
+.text::placeholder { color: var(--ink-2); opacity: .7; }
+.text:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  appearance: none; font: 500 14px var(--f-body); color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+.chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 10px 14px; border: 2px dashed var(--accent-soft); border-radius: 12px; font-size: 14px; color: var(--ink-2);
+}
+.link { appearance: none; background: none; border: 0; padding: 0; font: 700 14px var(--f-body); color: var(--accent); text-decoration: underline; cursor: pointer; }
+.link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 0; padding-top: 4px; border-top: 2px dotted var(--line); }
+.how div { padding-top: 12px; min-width: 0; }
+.how dt { font: 700 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.how dd { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+
+/* about MCDA */
+.about p { margin: 0; max-width: 62ch; }
+.about h3 { font: 800 21px var(--f-display); letter-spacing: -0.01em; }
+.who { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.who li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; align-items: start; }
+.yr { font: 700 13px var(--f-mono); text-align: center; padding: 4px 8px; border-radius: 99px; background: var(--sky); transform: rotate(-2deg); }
+.who li:nth-child(2) .yr { background: var(--pink); transform: rotate(1.5deg); }
+.who li:nth-child(3) .yr { background: var(--butter); }
+.who li:nth-child(4) .yr { background: var(--sky-2); transform: rotate(1deg); }
+.who div { font-size: 15px; }
+.small { font-size: 13px; color: var(--ink-2); }
+.about a { color: var(--accent); font-weight: 700; }
+
+/* page 1 extras */
+.tagline { margin: 0; font: 800 clamp(20px, 4.8vw, 26px)/1.2 var(--f-display); letter-spacing: -0.01em; text-wrap: balance; }
+.hl { background: linear-gradient(transparent 58%, var(--butter) 58%); padding: 0 2px; }
+#exChips .chip { font: 700 14px var(--f-body); border: 0; padding: 9px 15px; box-shadow: 0 3px 0 rgba(35, 31, 24, .2); transition: transform .08s, box-shadow .08s; }
+#exChips .chip:nth-child(1) { background: #F8C9D9; }
+#exChips .chip:nth-child(2) { background: #FBEBA6; }
+#exChips .chip:nth-child(3) { background: #BFDDF5; }
+#exChips .chip:nth-child(4) { background: #BCCFB0; }
+#exChips .chip:hover { transform: translateY(-2px); }
+#exChips .chip:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(35, 31, 24, .2); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.fact { display: grid; gap: 4px; padding: 14px 16px; border-radius: 16px; min-width: 0; }
+.fact b { font: 700 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.fact span { font-size: 15px; }
+.fact.f1 { background: var(--sky-2); }
+.fact.f2 { background: var(--pink-2); }
+
+/* criteria rows */
+.crit-list { display: grid; gap: 12px; }
+.crit { display: grid; gap: 8px; padding: 16px; border: 2px solid var(--line); border-radius: 16px; background: var(--bg); min-width: 0; }
+.crit.c0 { background: var(--sky-2); }
+.crit.c1 { background: var(--pink-2); }
+.crit.c2 { background: var(--butter-2); }
+.crit > label { font: 700 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.crit .text { background: var(--surface); }
+.wlab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+.wlab output { font: 700 18px var(--f-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.share { font-size: 13px; color: var(--ink-2); }
+.idea-label { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; --pct: 50%; }
+input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 99px; background: linear-gradient(to right, var(--accent) var(--pct), var(--seg-off) var(--pct)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); box-shadow: 0 2px 0 var(--accent-deep); }
+input[type=range]::-moz-range-track { height: 10px; border-radius: 99px; background: var(--seg-off); }
+input[type=range]::-moz-range-progress { height: 10px; border-radius: 99px; background: var(--accent); }
+input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); }
+input[type=range]:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 8px; }
+
+/* rating scale */
+.rate-list { display: grid; gap: 14px; }
+.rate { display: grid; gap: 10px; --dot: var(--sky); }
+.rate.c0 { --dot: #7FB6E6; }
+.rate.c1 { --dot: #EE8FB6; }
+.rate.c2 { --dot: #E9C34A; }
+.rate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.rate-name { font: 800 20px var(--f-display); overflow-wrap: anywhere; }
+.rate-name::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; background: var(--dot); }
+.rate-w { font: 500 13px var(--f-mono); color: var(--ink-2); }
+.scale { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.scale label {
+  display: grid; justify-items: center; gap: 2px; padding: 10px 2px; background: var(--surface); color: var(--ink);
+  border: 2px solid var(--line); border-radius: 12px; cursor: pointer; transition: transform .08s, box-shadow .08s;
+}
+.scale label b { font: 800 22px/1 var(--f-display); }
+.scale label span { font-size: 11px; color: var(--ink-2); }
+.scale input:checked + label { background: var(--accent); border-color: var(--accent-deep); color: var(--accent-ink); box-shadow: 0 3px 0 var(--accent-deep); transform: translateY(-1px); }
+.scale input:checked + label span { color: var(--accent-ink); opacity: .85; }
+.scale input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { .scale label:hover { border-color: var(--accent); } }
+
+/* nav + buttons */
+.nav-wrap { display: grid; gap: 8px; }
+.hint { margin: 0; font-size: 14px; color: var(--ink-2); min-height: 1.5em; }
+.nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.btn {
+  appearance: none; border: 2px solid var(--accent-deep); background: var(--accent); color: var(--accent-ink);
+  font: 800 16px var(--f-display); padding: 12px 22px; border-radius: 14px; cursor: pointer;
+  box-shadow: 0 4px 0 var(--accent-deep); transition: transform .08s, box-shadow .08s;
+}
+.btn.ghost { background: var(--surface); color: var(--ink); border-color: var(--line); box-shadow: 0 4px 0 var(--line); }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-deep); }
+.btn.ghost:active:not(:disabled) { box-shadow: 0 1px 0 var(--line); }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+.btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.btn[aria-pressed="true"] { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-deep); }
+.btn.ghost[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
+
+/* verdict */
+.result { display: grid; gap: 18px; --tier-c: var(--t2); }
+.result[hidden] { display: none; }
+.res-decision { font: 700 18px var(--f-display); color: var(--ink-2); margin: 0; overflow-wrap: anywhere; }
+.res-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 16px; flex-wrap: wrap; }
+.scorehead { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 20px; min-width: 0; }
+.scorenum { display: flex; align-items: baseline; gap: 8px; }
+.big { font: 800 clamp(76px, 20vw, 120px)/.85 var(--f-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--tier-c); }
+.of { font: 500 16px var(--f-mono); color: var(--ink-2); }
+.tier { font: 800 clamp(24px, 6vw, 32px)/1.1 var(--f-display); color: var(--tier-c); padding-bottom: 4px; }
+.cat-wrap { display: grid; justify-items: center; gap: 8px; margin-left: auto; }
+.say { position: relative; background: var(--butter); color: var(--ink); font: 700 14px var(--f-body); padding: 6px 12px; border-radius: 14px; white-space: nowrap; }
+.say::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; width: 12px; height: 12px; background: var(--butter); transform: rotate(45deg); border-radius: 2px; }
+.cat { width: 76px; height: auto; display: block; }
+.hp-label { font: 700 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); display: flex; justify-content: space-between; }
+.hp { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; height: 24px; margin-top: 6px; }
+.hp i { display: block; border-radius: 5px; background: var(--seg-off); transition: background .2s ease; transition-delay: calc(var(--i) * 28ms); }
+.hp i.on { background: var(--tier-c); }
+.notes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.notes b { font-weight: 700; }
+.sub-h { font: 700 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); margin: 0; }
+.break { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.break li { display: grid; gap: 6px; }
+.b-top { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+.b-top span:first-child { overflow-wrap: anywhere; }
+.b-rate { font: 700 14px var(--f-mono); flex: none; }
+.bar { height: 8px; border-radius: 99px; background: var(--seg-off); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 99px; background: var(--rc); }
+.b-meta { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.break li.r1 { --rc: var(--t5); } .break li.r2 { --rc: var(--t4); } .break li.r3 { --rc: var(--t3); }
+.break li.r4 { --rc: var(--t2); } .break li.r5 { --rc: var(--t1); }
+.call { display: grid; gap: 14px; border-top: 2px dotted var(--line); padding-top: 18px; }
+.call h2 { font-size: clamp(24px, 5vw, 30px); }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.stamp-row { min-height: 56px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.stamp {
+  display: inline-block; font: 800 22px var(--f-mono); letter-spacing: .12em; text-transform: uppercase;
+  padding: 8px 16px; border: 3px solid currentColor; border-radius: 12px; transform: rotate(-3deg);
+  animation: pop .35s cubic-bezier(.2, 1.6, .4, 1);
+}
+.stamp[hidden] { display: none; }
+.stamp.take { color: var(--t1); }
+.stamp.leave { color: var(--ink); }
+@keyframes pop { from { transform: rotate(-3deg) scale(1.6); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
+.choice-note { font-size: 14px; color: var(--ink-2); margin: 0; }
+.tools { display: flex; flex-wrap: wrap; gap: 12px; }
+.copy-box { width: 100%; font: 400 13px/1.5 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 120px; }
+.status { font-size: 14px; color: var(--ink-2); margin: 0; min-height: 1.5em; }
+.foot { font-size: 13px; color: var(--ink-2); margin: 0; }
+
+@media (max-width: 420px) {
+  .choices { grid-template-columns: 1fr; }
+  .scale label span { font-size: 10px; }
+  .who li { grid-template-columns: 1fr; gap: 6px; }
+  .yr { justify-self: start; min-width: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="gouache" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="4" xChannelSelector="R" yChannelSelector="G" result="wob"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="9" result="g"/>
+      <feColorMatrix in="g" type="saturate" values="0" result="gg"/>
+      <feComponentTransfer in="gg" result="gl">
+        <feFuncR type="linear" slope=".35" intercept=".85"/>
+        <feFuncG type="linear" slope=".35" intercept=".85"/>
+        <feFuncB type="linear" slope=".35" intercept=".85"/>
+        <feFuncA type="linear" slope="0" intercept="1"/>
+      </feComponentTransfer>
+      <feBlend in="wob" in2="gl" mode="multiply" result="mul"/>
+      <feComposite in="mul" in2="wob" operator="in"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17h7l3-9 5 17 3-8h10"/></svg>
+      <span>Decision health calculator</span>
+    </div>
+    <ol class="steps" id="steps">
+      <li><button class="step" type="button" data-go="0"><span class="n">1</span><span class="l">Name it</span></button></li>
+      <li><button class="step" type="button" data-go="1"><span class="n">2</span><span class="l">Weigh it</span></button></li>
+      <li><button class="step" type="button" data-go="2"><span class="n">3</span><span class="l">Rate it</span></button></li>
+      <li><button class="step" type="button" data-go="3"><span class="n">4</span><span class="l">Verdict</span></button></li>
+    </ol>
+  </header>
+
+  <main class="track" id="track">
+
+    <!-- Page 1 -->
+    <section class="page" aria-label="Step 1 of 4: Name it">
+      <div class="card">
+        <div class="hero-art">
+          <svg viewBox="0 56 640 224" role="img" aria-label="Three stick figures thinking about a decision">
+            
+            <g transform="translate(0,46)" filter="url(#gouache)" stroke="#231F18" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <g stroke="none"><ellipse cx="150" cy="222" rx="48" ry="6" fill="#7DA6CF"/><ellipse cx="322" cy="222" rx="48" ry="6" fill="#7DA6CF"/><ellipse cx="512" cy="222" rx="48" ry="6" fill="#7DA6CF"/></g>
+              <g fill="#FFFDF7" stroke="none"><path d="M236 118 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/><path d="M416 128 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/><path d="M600 150 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/><path d="M52 140 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/></g>
+
+              <!-- figure 1: pink beanie, hand on chin -->
+              <circle cx="150" cy="66" r="22" fill="#FFFDF7"/>
+              <path d="M127 62 Q127 38 150 38 Q173 38 173 62 Q150 55 127 62 Z" fill="#F4A9C4"/>
+              <circle cx="150" cy="33" r="6" fill="#FFFDF7"/>
+              <path d="M150 88 L150 160"/>
+              <path d="M150 104 L126 134"/>
+              <path d="M150 104 L176 118 L161 88"/>
+              <path d="M150 160 L128 218 M128 218 h-10"/>
+              <path d="M150 160 L172 218 M172 218 h10"/>
+              <g stroke="none" fill="#231F18"><circle cx="142" cy="70" r="2.8"/><circle cx="158" cy="70" r="2.8"/></g>
+              <path d="M144 79 q6 5 12 0" stroke-width="3"/>
+
+              <!-- figure 2: yellow scarf, shrugging -->
+              <circle cx="322" cy="66" r="22" fill="#FFFDF7"/>
+              <path d="M322 44 q-7 -10 -2 -17" stroke-width="4"/>
+              <path d="M322 88 L322 160"/>
+              <path d="M322 106 L292 118 L280 92"/>
+              <path d="M322 106 L352 118 L364 92"/>
+              <path d="M322 160 L300 218 M300 218 h-10"/>
+              <path d="M322 160 L344 218 M344 218 h10"/>
+              <path d="M303 87 Q322 100 341 87" stroke="#F4D86A" stroke-width="10"/>
+              <path d="M335 94 L341 130" stroke="#F4D86A" stroke-width="10"/>
+              <g stroke="none" fill="#231F18"><circle cx="314" cy="64" r="2.8"/><circle cx="330" cy="64" r="2.8"/></g>
+              <path d="M314 77 h16" stroke-width="3"/>
+
+              <!-- figure 3: sage cap, scratching head, holding a bag -->
+              <circle cx="512" cy="66" r="22" fill="#FFFDF7"/>
+              <path d="M490 60 Q492 42 512 42 Q532 42 534 60 Q512 53 490 60 Z" fill="#AFC4A1"/>
+              <path d="M512 88 L512 160"/>
+              <path d="M512 104 L546 108 L535 68"/>
+              <path d="M512 104 L486 130 L482 150"/>
+              <rect x="466" y="150" width="32" height="28" rx="8" fill="#6FB2E6" stroke-width="4"/>
+              <path d="M474 150 q8 -14 16 0" stroke-width="4"/>
+              <path d="M512 160 L490 218 M490 218 h-10"/>
+              <path d="M512 160 L534 218 M534 218 h10"/>
+              <g stroke="none" fill="#231F18"><circle cx="504" cy="68" r="2.8"/><circle cx="520" cy="68" r="2.8"/></g>
+              <path d="M502 79 q5 -4 10 0 t10 0" stroke-width="3"/>
+            </g>
+          </svg>
+        </div>
+        <div class="eyebrow">Step 1 of 4 · Name it</div>
+        <h1 class="panel-h" tabindex="-1">What are you trying to decide?</h1>
+        <p class="tagline">Don't fear, when the <span class="hl">Decision Health Calculator</span> is here!</p>
+        <p class="lede">Pick three things that matter the most to you, and rate the criteria on each. You get a health score, and a better understanding to make the call.</p>
+        <div>
+          <label for="decision" style="position:absolute;left:-9999px">The decision</label>
+          <input id="decision" class="text big-in" type="text" maxlength="90" placeholder="e.g. Take the new job offer" autocomplete="off">
+        </div>
+        <div class="chips" id="exChips" aria-label="Example decisions"></div>
+        <div class="banner" id="sampleBanner" hidden>
+          <span>A sample decision is loaded so you can see how it works. Change anything you like.</span>
+          <button class="link" type="button" id="clearBtn">Start with a blank one</button>
+        </div>
+        <dl class="how">
+          <div><dt>Weight</dt><dd>How much a criterion matters to you, from 0% to 100%.</dd></div>
+          <div><dt>Rating</dt><dd>How well this decision does on it, from 1 to 5.</dd></div>
+          <div><dt>Health</dt><dd>The weighted result, shown as a score out of 100.</dd></div>
+        </dl>
+        <div class="nav-wrap">
+          <p class="hint" id="h0" aria-live="polite"></p>
+          <div class="nav"><span></span><button class="btn" type="button" id="n0" data-go="1">Pick 3 criteria</button></div>
+        </div>
+      </div>
+
+      <div class="card about">
+        <div class="eyebrow">Good to know</div>
+        <h2>What is MCDA?</h2>
+        <p>Multi-criteria decision analysis (MCDA, also written MCDM) is a way to choose when several things matter at once and they pull in different directions. You list the criteria, say how much each one matters (the weights), score the choice on each (the ratings), and combine everything into one number. This calculator uses the simplest version, called a weighted sum.</p>
+        <div class="facts">
+          <div class="fact f1"><b>Where it sits</b><span>MCDA is a framework under operations research.</span></div>
+          <div class="fact f2"><b>How it differs</b><span>MCDA is different from traditional decision making because it is not based on intuition. It actually ranks scores and choices.</span></div>
+        </div>
+        <h3>Who gets the credit?</h3>
+        <p>Nobody owns it. MCDA grew out of decades of work by many people. These are the names you will see most often:</p>
+        <ul class="who">
+          <li><span class="yr">1772</span><div><b>Benjamin Franklin</b> described an early version in a letter to Joseph Priestley. He called it a "moral or prudential algebra": list the pros and cons, weigh them against each other, and cross out the ones that cancel.</div></li>
+          <li><span class="yr">1972</span><div><b>Milan Zeleny and J. L. Cochrane</b> organized the first major conference on multiple criteria decision making, in Columbia, South Carolina. It helped turn the idea into a field of its own.</div></li>
+          <li><span class="yr">1976</span><div><b>Ralph Keeney and Howard Raiffa</b> published <i>Decisions with Multiple Objectives</i>, a book often cited as the foundation for weighing several goals with numbers.</div></li>
+          <li><span class="yr">1960s–70s</span><div><b>Bernard Roy</b> (the ELECTRE methods) and <b>Thomas Saaty</b> (the Analytic Hierarchy Process) built two of the best-known methods that followed.</div></li>
+        </ul>
+        <p class="small">History from the <a href="https://www.mcdmsociety.org/?p=9" target="_blank" rel="noopener">MCDM Society's short history</a>. This page is a thinking aid, not advice.</p>
+      </div>
+    </section>
+
+    <!-- Page 2 -->
+    <section class="page" aria-label="Step 2 of 4: Weigh it">
+      <div class="card">
+        <div class="eyebrow">Step 2 of 4 · Weigh it</div>
+        <h2 class="panel-h" tabindex="-1">What matters most to you here?</h2>
+        <p class="lede">Name three criteria for <span class="echo" id="decisionEcho">your decision</span>. Then set how much each one matters. 0% barely matters, 100% matters most. The weights don't need to add up to anything.</p>
+        <div class="crit-list" id="critList"></div>
+        <p class="idea-label">Need ideas? Tap one to fill the next empty slot. Word each one so a high rating is good, like "Low stress" instead of "Stress".</p>
+        <div class="chips" id="critChips"></div>
+        <div class="nav-wrap">
+          <p class="hint" id="h1" aria-live="polite"></p>
+          <div class="nav"><button class="btn ghost" type="button" data-go="0">Back</button><button class="btn" type="button" id="n1" data-go="2">Rate them</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 3 -->
+    <section class="page" aria-label="Step 3 of 4: Rate it">
+      <div class="card">
+        <div class="peek">
+          <svg class="peek-svg" viewBox="0 0 260 120" role="img" aria-label="A stick figure peeking over the edge with a magnifying glass, looking unimpressed">
+            <g filter="url(#gouache)" stroke="#231F18" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M114 58 q-6 -12 -14 -14"/><path d="M130 54 V36"/><path d="M146 58 q6 -12 14 -14"/>
+              <path d="M46 120 V96 M46 96 l-7 -9 M46 96 v-12 M46 96 l7 -9"/>
+              <path d="M214 120 V96 M214 96 l-7 -9 M214 96 v-12 M214 96 l7 -9"/>
+              <circle cx="130" cy="104" r="48" fill="#FFFDF7"/>
+              <path d="M98 78 L122 88"/><path d="M162 78 L138 88"/>
+              <circle cx="110" cy="98" r="5" fill="#231F18" stroke="none"/>
+              <circle cx="152" cy="99" r="22" fill="#FFFDF7" fill-opacity=".7" stroke-width="4.5"/>
+              <circle cx="152" cy="99" r="11" fill="#FFFFFF" stroke-width="3"/>
+              <circle cx="147" cy="99" r="5" fill="#231F18" stroke="none"/>
+              <path d="M168 115 L186 120" stroke-width="6"/>
+            </g>
+          </svg>
+          <p class="peek-say"><b>Be honest.</b>I'm watching your ratings.</p>
+        </div>
+        <div class="eyebrow">Step 3 of 4 · Rate it</div>
+        <h2 class="panel-h" tabindex="-1">How well does it do on each?</h2>
+        <p class="lede">Rate <span class="echo" id="decisionEcho2">your decision</span> on each criterion. 1 is poor, 5 is great.</p>
+        <div class="rate-list" id="rateList"></div>
+        <div class="nav-wrap">
+          <p class="hint" id="h2" aria-live="polite"></p>
+          <div class="nav"><button class="btn ghost" type="button" data-go="1">Back</button><button class="btn" type="button" id="n2" data-go="3">See the verdict</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 4 -->
+    <section class="page" aria-label="Step 4 of 4: Verdict">
+      <div class="card">
+        <div class="eyebrow">Step 4 of 4 · Verdict</div>
+        <h2 class="panel-h" tabindex="-1">Your decision's health</h2>
+
+        <div id="resIncomplete" class="result" hidden>
+          <p class="lede">Finish the earlier pages first. The score needs a decision, three named criteria with weights, and a rating for each.</p>
+          <div><button class="btn" type="button" id="resBack" data-go="0">Go back</button></div>
+        </div>
+
+        <div id="resFull" class="result" hidden>
+          <p class="res-decision" id="resDecision"></p>
+          <div class="res-top">
+            <div class="scorehead">
+              <div class="scorenum"><span class="big" id="bigNum">0</span><span class="of">/ 100</span></div>
+              <div class="tier" id="tierName"></div>
+            </div>
+            <div class="cat-wrap" aria-hidden="true">
+              <span class="say" id="catSay">Hang in there</span>
+              <svg class="cat" viewBox="0 0 120 220">
+                <g filter="url(#gouache)">
+                  <g stroke="#2A2623" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M26 6 v26"/><path d="M38 2 v24"/><path d="M82 2 v24"/><path d="M94 6 v26"/></g>
+                  <path d="M44 122 L40 52" stroke="#1D1B1A" stroke-width="13" stroke-linecap="round"/>
+                  <path d="M76 122 L80 52" stroke="#1D1B1A" stroke-width="13" stroke-linecap="round"/>
+                  <ellipse cx="40" cy="46" rx="11" ry="9" fill="#1D1B1A"/><ellipse cx="80" cy="46" rx="11" ry="9" fill="#1D1B1A"/>
+                  <g stroke="#1D1B1A" stroke-width="3" stroke-linecap="round"><path d="M33 38 v-9"/><path d="M40 36 v-10"/><path d="M47 38 v-9"/><path d="M73 38 v-9"/><path d="M80 36 v-10"/><path d="M87 38 v-9"/></g>
+                  <path d="M36 114 L42 84 L58 104 Z" fill="#1D1B1A"/><path d="M84 114 L78 84 L62 104 Z" fill="#1D1B1A"/>
+                  <path d="M34 140 Q36 192 60 198 Q84 192 86 140 Z" fill="#1D1B1A"/>
+                  <ellipse cx="60" cy="126" rx="31" ry="27" fill="#1D1B1A"/>
+                  <ellipse cx="48" cy="122" rx="10" ry="11" fill="#FFFFFF"/><ellipse cx="72" cy="122" rx="10" ry="11" fill="#FFFFFF"/>
+                  <circle cx="50" cy="116" r="4.2" fill="#1D1B1A"/><circle cx="74" cy="116" r="4.2" fill="#1D1B1A"/>
+                  <g stroke="#1D1B1A" stroke-width="2.4" stroke-linecap="round"><path d="M30 130 L8 126"/><path d="M30 136 L10 140"/><path d="M90 130 L112 126"/><path d="M90 136 L110 140"/></g>
+                  <path d="M60 194 Q44 214 70 216 Q98 214 94 196" fill="none" stroke="#1D1B1A" stroke-width="9" stroke-linecap="round"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+          <p class="lede" id="tierMsg"></p>
+          <div>
+            <div class="hp-label"><span>Decision HP</span><span id="hpText"></span></div>
+            <div class="hp" id="hp" role="img"></div>
+          </div>
+          <ul class="notes" id="notes"></ul>
+
+          <div>
+            <h3 class="sub-h">Where the points came from</h3>
+          </div>
+          <ul class="break" id="break"></ul>
+
+          <div class="call">
+            <h2>Your call</h2>
+            <p class="lede">The score is a guide. If it feels wrong, you probably left a criterion out. Go back and swap one.</p>
+            <div class="choices">
+              <button class="btn" type="button" id="takeBtn" aria-pressed="false">Take it</button>
+              <button class="btn ghost" type="button" id="leaveBtn" aria-pressed="false">Leave it</button>
+            </div>
+            <div class="stamp-row">
+              <span class="stamp" id="stamp" hidden></span>
+              <p class="choice-note" id="choiceNote" aria-live="polite"></p>
+            </div>
+            <div class="tools">
+              <button class="btn ghost" type="button" id="copyBtn">Copy summary</button>
+              <button class="btn ghost" type="button" data-go="2">Change ratings</button>
+              <button class="btn ghost" type="button" id="restartBtn">New decision</button>
+            </div>
+            <textarea class="copy-box" id="copyBox" readonly hidden aria-label="Summary text"></textarea>
+            <p class="status" id="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <p class="foot">Built on a weighted-sum version of multi-criteria decision analysis. Health = the weighted average of your ratings, stretched to 0 to 100.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var WORDS = ['Poor', 'Weak', 'Okay', 'Good', 'Great'];
+  var EXAMPLES = ['Take the new job offer', 'Move to a new city', 'Buy the car', 'Start the side project'];
+  var IDEAS = ['Money', 'Time', 'Low stress', 'Growth', 'Family', 'Health', 'Low risk'];
+  var CAT_SAYS = { t1: 'Go go go!', t2: 'Looking good', t3: 'Hanging in there', t4: 'Uh oh', t5: 'Send help' };
+  var SAMPLE = {
+    decision: 'Take the new job offer',
+    crit: [
+      { name: 'Salary', weight: 80, rating: 4 },
+      { name: 'Room to grow', weight: 70, rating: 5 },
+      { name: 'Short commute', weight: 40, rating: 2 }
+    ]
+  };
+
+  var state = { decision: '', crit: [0, 1, 2].map(function () { return { name: '', weight: 50, rating: 0 }; }), choice: null, sample: false, step: 0 };
+  var track = $('#track'), panels = $$('.page'), stepBtns = $$('.step');
+  var lock = null, lockTimer = 0;
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ---------- build repeated DOM ---------- */
+  var critList = $('#critList'), rateList = $('#rateList');
+  [0, 1, 2].forEach(function (i) {
+    critList.insertAdjacentHTML('beforeend',
+      '<div class="crit c' + i + '">' +
+      '<label for="cn' + i + '">Criterion ' + (i + 1) + '</label>' +
+      '<input id="cn' + i + '" class="text" type="text" maxlength="30" autocomplete="off" placeholder="' + esc(['e.g. Salary', 'e.g. Room to grow', 'e.g. Short commute'][i]) + '">' +
+      '<div class="wlab"><label for="cw' + i + '">How much it matters</label><output id="co' + i + '" for="cw' + i + '">50%</output></div>' +
+      '<input id="cw' + i + '" type="range" min="0" max="100" step="5" value="50">' +
+      '<div class="share" id="cs' + i + '"></div>' +
+      '</div>');
+    var radios = [1, 2, 3, 4, 5].map(function (n) {
+      return '<input type="radio" name="r' + i + '" id="r' + i + '-' + n + '" value="' + n + '"><label for="r' + i + '-' + n + '"><b>' + n + '</b><span>' + WORDS[n - 1] + '</span></label>';
+    }).join('');
+    rateList.insertAdjacentHTML('beforeend',
+      '<div class="rate c' + i + '"><div class="rate-head"><span class="rate-name" id="rn' + i + '"></span><span class="rate-w" id="rw' + i + '"></span></div>' +
+      '<div class="scale" role="radiogroup" aria-labelledby="rn' + i + '">' + radios + '</div></div>');
+  });
+  EXAMPLES.forEach(function (t) {
+    $('#exChips').insertAdjacentHTML('beforeend', '<button type="button" class="chip" data-ex="' + esc(t) + '">' + esc(t) + '</button>');
+  });
+  IDEAS.forEach(function (t) {
+    $('#critChips').insertAdjacentHTML('beforeend', '<button type="button" class="chip" data-idea="' + esc(t) + '">' + esc(t) + '</button>');
+  });
+  var hp = $('#hp');
+  for (var k = 0; k < 20; k++) { var seg = document.createElement('i'); seg.style.setProperty('--i', k); hp.appendChild(seg); }
+
+  /* ---------- maths ---------- */
+  function totals() { return state.crit.reduce(function (a, c) { return a + c.weight; }, 0); }
+  function pageOk() {
+    var named = state.crit.every(function (c) { return c.name.trim(); });
+    return [!!state.decision.trim(), named && totals() > 0, state.crit.every(function (c) { return c.rating >= 1; })];
+  }
+  function reach(i) { var v = pageOk(); for (var k = 0; k < i; k++) if (!v[k]) return false; return true; }
+  function calc() {
+    var tw = totals(); if (!tw) return null;
+    var rows = state.crit.map(function (c) {
+      var share = c.weight / tw * 100, pts = share * (c.rating - 1) / 4;
+      return { name: c.name.trim(), weight: c.weight, rating: c.rating, share: share, pts: pts, lost: share - pts };
+    });
+    return { rows: rows, score: rows.reduce(function (a, r) { return a + r.pts; }, 0) };
+  }
+  function tier(s) {
+    if (s >= 85) return { k: 't1', label: 'Strong pulse', msg: 'This decision does very well on what you said matters. It is hard to argue with these numbers.' };
+    if (s >= 70) return { k: 't2', label: 'Healthy', msg: 'Solid on most of what matters. Check the biggest drag below, then decide.' };
+    if (s >= 50) return { k: 't3', label: 'Mixed signals', msg: 'This could go either way. The weak spots below are what will tip it.' };
+    if (s >= 30) return { k: 't4', label: 'Weak pulse', msg: 'It falls short on things you care about. You would need a strong reason to go ahead.' };
+    return { k: 't5', label: 'Flatline', msg: 'On your own criteria, this is not working. If you still want it, work out what you left out.' };
+  }
+
+  /* ---------- UI sync ---------- */
+  function syncInputs() {
+    $('#decision').value = state.decision;
+    state.crit.forEach(function (c, i) {
+      $('#cn' + i).value = c.name;
+      $('#cw' + i).value = c.weight;
+      [1, 2, 3, 4, 5].forEach(function (n) { $('#r' + i + '-' + n).checked = (c.rating === n); });
+    });
+  }
+  function update() {
+    var v = pageOk(), tw = totals();
+    state.crit.forEach(function (c, i) {
+      $('#co' + i).textContent = c.weight + '%';
+      $('#cw' + i).style.setProperty('--pct', c.weight + '%');
+      $('#cs' + i).textContent = tw ? 'Counts for ' + Math.round(c.weight / tw * 100) + '% of the score' : 'Give at least one criterion a weight above 0%';
+      $('#rn' + i).textContent = c.name.trim() || ('Criterion ' + (i + 1));
+      $('#rw' + i).textContent = 'Weight ' + c.weight + '%';
+    });
+    var d = state.decision.trim() || 'your decision';
+    $('#decisionEcho').textContent = d; $('#decisionEcho2').textContent = d;
+    $('#n0').disabled = !v[0]; $('#n1').disabled = !v[1]; $('#n2').disabled = !v[2];
+    $('#h0').textContent = v[0] ? '' : 'Type your decision to continue.';
+    var named = state.crit.every(function (c) { return c.name.trim(); });
+    $('#h1').textContent = v[1] ? '' : (!named ? 'Name all three criteria to continue.' : 'Give at least one criterion a weight above 0% to continue.');
+    $('#h2').textContent = v[2] ? '' : 'Rate all three criteria to see the verdict.';
+    stepBtns.forEach(function (b, i) {
+      b.disabled = !reach(i);
+      b.classList.toggle('done', i < state.step);
+      if (i === state.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    $('#sampleBanner').hidden = !state.sample;
+  }
+  function touch() { state.sample = false; state.choice = null; update(); }
+
+  /* ---------- navigation ---------- */
+  function syncHeight() { var p = panels[state.step]; if (p) track.style.height = p.offsetHeight + 'px'; }
+  function setStep(i) {
+    state.step = i;
+    panels.forEach(function (p, k) { p.inert = (k !== i); });
+    update(); syncHeight();
+    if (i === 3) renderResult(true);
+  }
+  function go(i, focus) {
+    if (i < 0 || i > 3 || !reach(i)) return;
+    lock = i; clearTimeout(lockTimer); lockTimer = setTimeout(function () { lock = null; }, 800);
+    setStep(i);
+    track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+    if (focus !== false) { var h = $('.panel-h', panels[i]); if (h) h.focus({ preventScroll: true }); }
+  }
+  var raf = 0;
+  track.addEventListener('scroll', function () {
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      var idx = Math.round(track.scrollLeft / track.clientWidth);
+      if (lock !== null) { if (idx === lock) lock = null; return; }
+      if (idx !== state.step && idx >= 0 && idx <= 3) setStep(idx);
+    });
+  }, { passive: true });
+  window.addEventListener('resize', function () { track.scrollTo({ left: state.step * track.clientWidth, behavior: 'auto' }); syncHeight(); });
+  if (window.ResizeObserver) { var ro = new ResizeObserver(syncHeight); panels.forEach(function (p) { ro.observe(p); }); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncHeight);
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-go]');
+    if (b && !b.disabled) go(+b.getAttribute('data-go'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].indexOf(e.target.tagName) > -1) return;
+    if (e.key === 'ArrowRight') go(state.step + 1);
+    if (e.key === 'ArrowLeft') go(state.step - 1);
+  });
+
+  /* ---------- inputs ---------- */
+  $('#decision').addEventListener('input', function (e) { state.decision = e.target.value; touch(); });
+  $$('#critList .crit').forEach(function (row, i) {
+    $('#cn' + i).addEventListener('input', function (e) { state.crit[i].name = e.target.value; touch(); });
+    $('#cw' + i).addEventListener('input', function (e) { state.crit[i].weight = +e.target.value; touch(); });
+  });
+  $$('#rateList .rate').forEach(function (row, i) {
+    $$('input', row).forEach(function (r) {
+      r.addEventListener('change', function () { state.crit[i].rating = +r.value; touch(); });
+    });
+  });
+  $('#exChips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ex]'); if (!b) return;
+    state.decision = b.getAttribute('data-ex'); syncInputs(); touch();
+  });
+  $('#critChips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-idea]'); if (!b) return;
+    var slot = state.crit.findIndex(function (c) { return !c.name.trim(); });
+    if (slot < 0) return;
+    state.crit[slot].name = b.getAttribute('data-idea'); syncInputs(); touch();
+  });
+  function loadSample() {
+    state.decision = SAMPLE.decision;
+    state.crit = SAMPLE.crit.map(function (c) { return { name: c.name, weight: c.weight, rating: c.rating }; });
+    state.choice = null; state.sample = true;
+    syncInputs(); update();
+  }
+  function clearAll() {
+    state.decision = '';
+    state.crit = [0, 1, 2].map(function () { return { name: '', weight: 50, rating: 0 }; });
+    state.choice = null; state.sample = false;
+    syncInputs(); update();
+  }
+  $('#clearBtn').addEventListener('click', function () { clearAll(); $('#decision').focus(); });
+  $('#restartBtn').addEventListener('click', function () { clearAll(); $('#status').textContent = ''; $('#copyBox').hidden = true; go(0); });
+
+  /* ---------- verdict ---------- */
+  var countTok = 0;
+  function renderResult(animate) {
+    var v = pageOk(), done = v.every(Boolean);
+    $('#resIncomplete').hidden = done; $('#resFull').hidden = !done;
+    if (!done) { $('#resBack').setAttribute('data-go', v.indexOf(false)); syncHeight(); return; }
+    var r = calc(), target = Math.round(r.score), t = tier(target);
+    $('#resFull').style.setProperty('--tier-c', 'var(--' + t.k + ')');
+    $('#resDecision').textContent = state.decision.trim();
+    $('#tierName').textContent = t.label;
+    $('#tierMsg').textContent = t.msg;
+    $('#catSay').textContent = CAT_SAYS[t.k];
+    $('#hpText').textContent = target + ' / 100';
+    hp.setAttribute('aria-label', 'Decision health ' + target + ' out of 100');
+
+    var big = $('#bigNum'), tok = ++countTok;
+    if (animate && !reduce) {
+      var t0 = performance.now();
+      var f = function (now) {
+        if (tok !== countTok) return;
+        var p = Math.min(1, (now - t0) / 800);
+        big.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    } else { big.textContent = target; }
+
+    var segs = $$('#hp i'), lit = Math.round(target / 5);
+    segs.forEach(function (s) { s.classList.remove('on'); });
+    var apply = function () { segs.forEach(function (s, i) { s.classList.toggle('on', i < lit); }); };
+    if (animate && !reduce) setTimeout(apply, 80); else apply();
+
+    var win = r.rows.reduce(function (a, b) { return b.pts > a.pts ? b : a; });
+    var drag = r.rows.reduce(function (a, b) { return b.lost > a.lost ? b : a; });
+    var notes = '<li><b>Biggest win:</b> ' + esc(win.name) + ', worth ' + win.pts.toFixed(1) + ' points.</li>';
+    if (drag.lost >= 1) {
+      notes += '<li><b>Biggest drag:</b> ' + esc(drag.name) + ' leaves ' + drag.lost.toFixed(1) + ' points on the table. A 5 there would lift the score to ' + Math.round(r.score + drag.lost) + '.</li>';
+    } else {
+      notes += '<li><b>Biggest drag:</b> nothing. Every criterion is close to full marks.</li>';
+    }
+    $('#notes').innerHTML = notes;
+
+    $('#break').innerHTML = r.rows.map(function (x) {
+      return '<li class="r' + x.rating + '"><div class="b-top"><span>' + esc(x.name) + '</span><span class="b-rate">' + x.rating + '/5</span></div>' +
+        '<div class="bar" aria-hidden="true"><i style="width:' + ((x.rating - 1) / 4 * 100) + '%"></i></div>' +
+        '<div class="b-meta">Weight ' + x.weight + '%, so it counts for ' + Math.round(x.share) + '% of the score. Earns ' + x.pts.toFixed(1) + ' of ' + x.share.toFixed(1) + ' points.</div></li>';
+    }).join('');
+    showChoice();
+    syncHeight();
+  }
+
+  function showChoice() {
+    var c = state.choice, st = $('#stamp');
+    $('#takeBtn').setAttribute('aria-pressed', c === 'take');
+    $('#leaveBtn').setAttribute('aria-pressed', c === 'leave');
+    st.hidden = !c;
+    if (c) {
+      st.textContent = c === 'take' ? 'Take it' : 'Leave it';
+      st.className = 'stamp ' + c;
+      st.style.animation = 'none'; void st.offsetWidth; st.style.animation = '';
+      var r = calc();
+      $('#choiceNote').textContent = 'You chose to ' + (c === 'take' ? 'take' : 'leave') + ' this at a health score of ' + Math.round(r.score) + '. You can change your mind.';
+    } else { $('#choiceNote').textContent = ''; }
+  }
+  $('#takeBtn').addEventListener('click', function () { state.choice = 'take'; showChoice(); });
+  $('#leaveBtn').addEventListener('click', function () { state.choice = 'leave'; showChoice(); });
+
+  function summary() {
+    var r = calc(), s = Math.round(r.score);
+    var lines = ['Decision: ' + state.decision.trim(), 'Decision health: ' + s + '/100 (' + tier(s).label + ')', 'Criteria:']
+      .concat(r.rows.map(function (x) { return '- ' + x.name + ': weight ' + x.weight + '%, rating ' + x.rating + '/5'; }));
+    if (state.choice) lines.push('My call: ' + (state.choice === 'take' ? 'Take it' : 'Leave it'));
+    return lines.join('\n');
+  }
+  $('#copyBtn').addEventListener('click', function () {
+    var txt = summary(), box = $('#copyBox'), status = $('#status');
+    function fallback() {
+      box.hidden = false; box.value = txt; box.focus(); box.select();
+      status.textContent = 'Copying is blocked here. The summary is selected below, so copy it by hand.';
+    }
+    try {
+      navigator.clipboard.writeText(txt).then(function () { box.hidden = true; status.textContent = 'Summary copied.'; }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  /* ---------- start ---------- */
+  loadSample();
+  setStep(0);
+})();
+</script>
+
+</body>
+</html>
